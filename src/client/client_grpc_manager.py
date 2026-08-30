@@ -72,8 +72,9 @@ class ClientGRPCManager(grpc_pb2_grpc.EdgeServiceServicer):
             file_path = join(self.temp_dir_path, "model_cache", model_id, file_name)
             with open(file_path, "wb") as f:
                 f.write(data)
-        except sys.excepthook:
-            print("Exception at fedclient.gRPC.StreamFile::", sys.excepthook)
+        except Exception as e:
+            self.logger.error("fedclient.gRPC.StreamFile.exception", str(e))
+            print(f"Exception at fedclient.gRPC.StreamFile: {e}")
 
         return grpc_pb2.StringResponse(
             text=f"{self.client_id} successfully received {model_id}/{file_name}"
