@@ -61,10 +61,10 @@ class FloSessionManager:
             "max_message_length"
         ]
         self.grpc_opts: list = [
-            ("grpc.max_send_message_lenght", grpc_max_message_length),
+            ("grpc.max_send_message_length", grpc_max_message_length),
             ("grpc.max_receive_message_length", grpc_max_message_length),
             ("grpc.so_reuseport", 0),
-            ("grpc.so_readdr", 0),
+            ("grpc.so_reuseaddr", 0),
             ("grpc.enable_http_proxy", 0),
         ]
         self.grpc_timeout: int = server_config["comm_config"]["grpc"]["timeout_s"]
@@ -394,10 +394,8 @@ class FloSessionManager:
                     "fedserver_gRPC.send_model.cache_hit",
                     f"Client:{client_id} has model {model_id},{client_id},{model_id}",
                 )
-        except sys.excepthook:
-            self.logger.error(str(sys.excepthook), str(client_id))
         except Exception as e:
-            self.logger.error("fedserver_gRPC.send_model.timeout", str(client_id))
+            self.logger.error("fedserver_gRPC.send_model.exception", f"{client_id}: {e}")
             response = None
 
         self.logger.info(
@@ -1158,7 +1156,7 @@ class FloSessionManager:
         return active_clients
 
     def stream_file_chunk(self, model_id, path):
-        filename = path.split(os.sep)[-1]
+        filename = os.path.basename(path)
         try:
             metadata = grpc_pb2.MetaData(model_id=model_id, file_name=filename)
             yield grpc_pb2.UploadFile(metadata=metadata)
@@ -1169,8 +1167,8 @@ class FloSessionManager:
                         yield grpc_pb2.UploadFile(chunk_data=chunk)
                     else:
                         return
-        except sys.excepthook:
-            print(sys.excepthook)
+        except Exception as e:
+            self.logger.error("fedserver.stream_file_chunk.error", str(e))
 
     def exit_procedure(self, mqtt_stop_event, mqtt_task):
         self.logger.info("fedserver.keyboard_interrupt", "received keyboard interrupt")
